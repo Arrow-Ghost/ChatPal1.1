@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin - ChatPal</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        body {
+            background: #f5f7fb;
+        }
+
+        .admin-wrapper {
+            padding: 24px;
+        }
+
+        .admin-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .card {
+            background: #fff;
+            border-radius: 12px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.06);
+            padding: 16px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th,
+        td {
+            text-align: left;
+            padding: 10px 8px;
+            border-bottom: 1px solid #eef1f5;
+        }
+
+        th {
+            background: #f8fafc;
+        }
+
+        .badge {
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 12px;
+        }
+
+        .badge-admin {
+            background: #e0e7ff;
+            color: #3730a3;
+        }
+
+        a.btn {
+            padding: 8px 12px;
+            background: #4f46e5;
+            color: #fff;
+            border-radius: 8px;
+            text-decoration: none;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 16px;
+        }
+
+        @media (min-width: 900px) {
+            .grid {
+                grid-template-columns: 1fr 2fr;
+            }
+        }
+
+        .mono {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="admin-wrapper">
+        <div class="admin-header">
+            <h2>ChatPal Admin</h2>
+            <div>
+                <a class="btn" href="{{ url_for('index') }}">Back to Chat</a>
+                <a class="btn" style="background:#ef4444" href="{{ url_for('logout') }}">Logout</a>
+            </div>
+        </div>
+        <div class="grid">
+            <div class="card">
+                <h3 style="margin-bottom:8px;">Users</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Username</th>
+                            <th>Role</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for u in users %}
+                        <tr>
+                            <td class="mono">{{ u.id }}</td>
+                            <td>{{ u.username }}</td>
+                            <td>
+                                {% if u.is_admin %}
+                                <span class="badge badge-admin">Admin</span>
+                                {% else %}
+                                User
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="card">
+                <h3 style="margin-bottom:8px;">All Messages (Newest first)</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Room</th>
+                            <th>Time</th>
+                            <th>User</th>
+                            <th>Message</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for m in messages %}
+                        <tr>
+                            <td class="mono">{{ m.id }}</td>
+                            <td class="mono">{{ m.room_id }}</td>
+                            <td class="mono">{{ m.timestamp }}</td>
+                            <td>{{ m.username }}</td>
+                            <td>{{ m.message }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="card">
+                <h3 style="margin-bottom:8px;">Rooms</h3>
+                <div style="margin-bottom:8px;">
+                    <form id="create-room-form" onsubmit="return false;">
+                        <input id="room-name-input" placeholder="New room name"
+                            style="padding:8px; border:1px solid #e1e5e9; border-radius:8px;">
+                        <a class="btn" href="#" onclick="createRoom()">Create</a>
+                    </form>
+                </div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Name</th>
+                            <th>Admins</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for r in rooms %}
+                        <tr>
+                            <td class="mono">{{ r.id }}</td>
+                            <td>
+                                <span id="room-name-{{ r.id }}">{{ r.name }}</span>
+                            </td>
+                            <td>
+                                {% set admins = room_admin_map[r.id] %}
+                                {% if admins %}
+                                {{ admins|join(', ') }}
+                                {% else %}
+                                <span style="opacity:.6">None</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <a class="btn" href="#" onclick="renameRoom({{ r.id }})">Rename</a>
+                                <a class="btn" style="background:#ef4444" href="#"
+                                    onclick="deleteRoom({{ r.id }})">Delete</a>
+                                <a class="btn" style="background:#0ea5e9" href="#"
+                                    onclick="manageAdmins({{ r.id }})">Admins</a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <script>
+        async function createRoom() {
+            const name = document.getElementById('room-name-input').value.trim();
+            if (!name) return;
+            await fetch('/api/rooms', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) });
+            location.reload();
+        }
+        async function renameRoom(id) {
+            const cur = document.getElementById('room-name-' + id).textContent;
+            const name = prompt('New room name:', cur);
+            if (!name) return;
+            await fetch(`/api/rooms/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) });
+            location.reload();
+        }
+        async function deleteRoom(id) {
+            if (!confirm('Delete this room?')) return;
+            await fetch(`/api/rooms/${id}`, { method: 'DELETE' });
+            location.reload();
+        }
+        async function manageAdmins(id) {
+            const action = prompt('Type: add <username> OR remove <username>');
+            if (!action) return;
+            const [op, username] = action.split(/\s+/);
+            if (!username) { alert('Provide a username'); return; }
+            const method = op === 'remove' ? 'DELETE' : 'POST';
+            await fetch(`/api/rooms/${id}/admins`, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username }) });
+            location.reload();
+        }
+    </script>
+</body>
+
+</html>

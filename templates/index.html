@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ChatPal</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
+</head>
+
+<body>
+    <div class="container">
+        <!-- Chat Interface -->
+        <div id="chatContainer" class="chat-container">
+            <!-- Header -->
+            <div class="chat-header">
+                <h1>ChatPal</h1>
+
+                <h4><i>~~~Made By Bokacoders</i></h4>
+
+                <div class="user-info">
+                    <span id="currentUser"></span>
+                    <span id="userCount" class="user-count">0 users online</span>
+                    <div class="actions">
+                        {% if is_admin %}
+                        <a class="action-link" href="{{ url_for('admin') }}">Admin</a>
+                        {% endif %}
+                        <a class="action-link" href="{{ url_for('logout') }}">Logout</a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="chat-body">
+                <!-- Sidebar Rooms -->
+                <aside class="rooms-sidebar">
+                    <div class="rooms-header">
+                        <h3>Rooms</h3>
+                        {% if is_admin %}
+                        <button id="createRoomBtn" class="small-btn">+ New</button>
+                        {% endif %}
+                    </div>
+                    <div id="roomsList" class="rooms-list"></div>
+                </aside>
+
+                <!-- Messages Area -->
+                <div class="messages-container">
+                    <div id="messages" class="messages"></div>
+                    <div id="typingIndicator" class="typing-indicator hidden"></div>
+                </div>
+            </div>
+
+            <!-- Message Input -->
+            <div class="message-input-container">
+                <form id="messageForm">
+                    <input type="text" id="messageInput" placeholder="Type your message..." autocomplete="off">
+                    <button type="submit">Send</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        window.CURRENT_USER = {{ current_user | tojson }};
+        window.IS_ADMIN = {{ is_admin | tojson }};
+    </script>
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+
+</html>
